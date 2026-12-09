@@ -81,14 +81,46 @@ function normalizeCircle(val: string): string {
   if (n.startsWith("str")) return "str";
   if (n.startsWith("kmtr")) return "kmtr";
   if (n.startsWith("mtr")) return "mtr";
+  if (n === "trichy" || n === "tiruchirappalli" || n === "tiruchirapalli") {
+    return "trichy";
+  }
+  if (n === "viluppuram" || n === "villupuram") {
+    return "viluppuram";
+  }
   return n;
 }
 
 function normalizeDivision(val: string): string {
-  return normalizeText(val)
+  const n = normalizeText(val)
     .replace(/\s+division$/i, "")
-    .replace(/\s*\\.*$/, "")
+    .replace(/\s+forest$/i, "")
     .trim();
+
+  if (n === "wl__chennai" || n === "chennai_wl" || n === "wl chennai") {
+    return "chennai_wl";
+  }
+  if (n.startsWith("ramanathapuram wl") || n === "wl ramanathapuram") {
+    return "wl_ramanathapuram";
+  }
+  if (n.startsWith("ramanathapuram")) {
+    return "ramanathapuram";
+  }
+  if (n === "tiruvallur" || n === "thiruvallur") {
+    return "thiruvallur";
+  }
+  if (n === "kanchipuram" || n === "kancheepuram") {
+    return "kancheepuram";
+  }
+  if (n === "wl_nagapattinam" || n === "nagapattinam") {
+    return "nagapattinam";
+  }
+  if (n === "kalakad" || n === "kalakkad") {
+    return "kalakkad";
+  }
+  if (n === "nilgiris" || n === "nilgiris forest") {
+    return "nilgiris";
+  }
+  return n.replace(/\s*\\.*$/, "").trim();
 }
 
 function parseNumber(val: string | undefined): number | null {
@@ -172,7 +204,7 @@ export async function lookupAreaDifference(params: {
         .map((r) => r.name)
         .filter((n) => !targetName || normalizeText(n).includes(targetName))
     )
-  ).slice(0, 15);
+  ).slice(0, 200);
 
   if (!targetName) {
     return {

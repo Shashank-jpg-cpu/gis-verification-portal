@@ -10,7 +10,15 @@ import {
   HardDrive,
   FileSpreadsheet,
 } from "lucide-react";
-import { CIRCLES } from "@/data/circles";
+import {
+  CIRCLE_DIVISIONS,
+  CIRCLES,
+  GEOSPATIAL_MISMATCH_OPTIONS,
+  RF_RL_OPTIONS,
+  SURVEY_NOT_AVAILABLE_OPTIONS,
+  VERIFIED_BY_OPTIONS,
+  YES_NO_OPTIONS,
+} from "@/data/circles";
 import type { VerificationIssue } from "@/lib/storage";
 import VerificationModal from "@/components/VerificationModal";
 
@@ -22,6 +30,46 @@ export default function HomePage() {
 
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [circleFilter, setCircleFilter] = useState<string>("");
+  const [divisionFilter, setDivisionFilter] = useState<string>("");
+  const [rfRlFilter, setRfRlFilter] = useState<string>("");
+  const [geoFilter, setGeoFilter] = useState<string>("");
+  const [areaFilter, setAreaFilter] = useState<string>("");
+  const [overlapFilter, setOverlapFilter] = useState<string>("");
+  const [surveyNotAvailFilter, setSurveyNotAvailFilter] = useState<string>("");
+  const [verifiedByFilter, setVerifiedByFilter] = useState<string>("");
+
+  const availableDivisions = circleFilter
+    ? CIRCLE_DIVISIONS[circleFilter] ?? []
+    : [];
+
+  const handleCircleFilterChange = (nextCircle: string) => {
+    setCircleFilter(nextCircle);
+    setDivisionFilter("");
+  };
+
+  const hasActiveFilters = Boolean(
+    searchQuery ||
+      circleFilter ||
+      divisionFilter ||
+      rfRlFilter ||
+      geoFilter ||
+      areaFilter ||
+      overlapFilter ||
+      surveyNotAvailFilter ||
+      verifiedByFilter
+  );
+
+  const clearFilters = () => {
+    setSearchQuery("");
+    setCircleFilter("");
+    setDivisionFilter("");
+    setRfRlFilter("");
+    setGeoFilter("");
+    setAreaFilter("");
+    setOverlapFilter("");
+    setSurveyNotAvailFilter("");
+    setVerifiedByFilter("");
+  };
 
   const fetchIssues = useCallback(async () => {
     setLoading(true);
@@ -47,6 +95,26 @@ export default function HomePage() {
     const q = searchQuery.trim().toLowerCase();
     return issues.filter((item) => {
       if (circleFilter && item.circle !== circleFilter) return false;
+      if (divisionFilter && item.division !== divisionFilter) return false;
+      if (rfRlFilter && item.rfRl !== rfRlFilter) return false;
+      if (geoFilter && item.geospatialMismatch !== geoFilter) return false;
+      if (areaFilter === "over5") {
+        if (item.areaDiffPct === null || Math.abs(item.areaDiffPct) <= 5) {
+          return false;
+        }
+      } else if (areaFilter === "within5") {
+        if (item.areaDiffPct === null || Math.abs(item.areaDiffPct) > 5) {
+          return false;
+        }
+      }
+      if (overlapFilter && item.overlapSurvey !== overlapFilter) return false;
+      if (
+        surveyNotAvailFilter &&
+        item.surveyNotAvailable !== surveyNotAvailFilter
+      ) {
+        return false;
+      }
+      if (verifiedByFilter && item.verifiedBy !== verifiedByFilter) return false;
       if (!q) return true;
       return (
         item.circle.toLowerCase().includes(q) ||
@@ -56,7 +124,18 @@ export default function HomePage() {
         item.otherIssues.toLowerCase().includes(q)
       );
     });
-  }, [issues, searchQuery, circleFilter]);
+  }, [
+    issues,
+    searchQuery,
+    circleFilter,
+    divisionFilter,
+    rfRlFilter,
+    geoFilter,
+    areaFilter,
+    overlapFilter,
+    surveyNotAvailFilter,
+    verifiedByFilter,
+  ]);
 
   const handleExportCsv = () => {
     const headers = [
@@ -119,7 +198,7 @@ export default function HomePage() {
                 GIS Verification Portal
               </h1>
               <p className="text-xs text-slate-500">
-                RF / RL Field Verification &amp; Area Mismatch Register
+                RF/RL Kml &amp; TNGIS Generic viewer
               </p>
             </div>
           </div>
@@ -175,36 +254,146 @@ export default function HomePage() {
       {/* Main Content: Line-by-Line Verification Sheet */}
       <main className="mx-auto max-w-[1600px] px-6 py-6 space-y-4">
         {/* Filter Bar */}
-        <div className="flex items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-xs">
-          <div className="flex items-center gap-3 flex-1">
-            <div className="relative w-80">
-              <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search name, division, officer, issues..."
-                className="w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 py-1.5 text-sm focus:border-emerald-600 focus:outline-none"
-              />
+        <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-xs space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2.5 flex-1">
+              <div className="relative w-64">
+                <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search name, remarks, officer..."
+                  className="w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 py-1.5 text-sm focus:border-emerald-600 focus:outline-none"
+                />
+              </div>
+
+              <select
+                value={circleFilter}
+                onChange={(e) => handleCircleFilterChange(e.target.value)}
+                className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-700 focus:border-emerald-600 focus:outline-none"
+              >
+                <option value="">All Circles (13)</option>
+                {CIRCLES.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                value={divisionFilter}
+                disabled={!circleFilter}
+                onChange={(e) => setDivisionFilter(e.target.value)}
+                className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-700 disabled:bg-slate-100 disabled:text-slate-400 focus:border-emerald-600 focus:outline-none"
+              >
+                <option value="">
+                  {circleFilter ? "All Divisions" : "Division (Select Circle)"}
+                </option>
+                {availableDivisions.map((d) => (
+                  <option key={d} value={d}>
+                    {d}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                value={rfRlFilter}
+                onChange={(e) => setRfRlFilter(e.target.value)}
+                className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-700 focus:border-emerald-600 focus:outline-none"
+              >
+                <option value="">RF/RL: All</option>
+                {RF_RL_OPTIONS.map((opt) => (
+                  <option key={opt} value={opt}>
+                    {opt}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                value={geoFilter}
+                onChange={(e) => setGeoFilter(e.target.value)}
+                className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-700 focus:border-emerald-600 focus:outline-none"
+              >
+                <option value="">Geospatial: All</option>
+                {GEOSPATIAL_MISMATCH_OPTIONS.map((opt) => (
+                  <option key={opt} value={opt}>
+                    {opt}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                value={areaFilter}
+                onChange={(e) => setAreaFilter(e.target.value)}
+                className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-700 focus:border-emerald-600 focus:outline-none"
+              >
+                <option value="">Area Mismatch: All</option>
+                <option value="over5">&gt; ±5% Only</option>
+                <option value="within5">Within ±5%</option>
+              </select>
+
+              <select
+                value={overlapFilter}
+                onChange={(e) => setOverlapFilter(e.target.value)}
+                className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-700 focus:border-emerald-600 focus:outline-none"
+              >
+                <option value="">Overlap: All</option>
+                {YES_NO_OPTIONS.map((opt) => (
+                  <option key={opt} value={opt}>
+                    {opt}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                value={surveyNotAvailFilter}
+                onChange={(e) => setSurveyNotAvailFilter(e.target.value)}
+                className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-700 focus:border-emerald-600 focus:outline-none"
+              >
+                <option value="">Survey N/A: All</option>
+                {SURVEY_NOT_AVAILABLE_OPTIONS.map((opt) => (
+                  <option key={opt} value={opt}>
+                    {opt}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                value={verifiedByFilter}
+                onChange={(e) => setVerifiedByFilter(e.target.value)}
+                className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-700 focus:border-emerald-600 focus:outline-none"
+              >
+                <option value="">Verified By: All</option>
+                {VERIFIED_BY_OPTIONS.map((opt) => (
+                  <option key={opt} value={opt}>
+                    {opt}
+                  </option>
+                ))}
+              </select>
+
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  onClick={clearFilters}
+                  className="rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 transition"
+                >
+                  Clear Filters
+                </button>
+              )}
             </div>
 
-            <select
-              value={circleFilter}
-              onChange={(e) => setCircleFilter(e.target.value)}
-              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-700 focus:border-emerald-600 focus:outline-none"
-            >
-              <option value="">All Circles (13)</option>
-              {CIRCLES.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="text-sm text-slate-600">
-            Showing <span className="font-semibold text-slate-900">{filteredIssues.length}</span>{" "}
-            of <span className="font-semibold text-slate-900">{issues.length}</span> records
+            <div className="text-sm text-slate-600 shrink-0">
+              Showing{" "}
+              <span className="font-semibold text-slate-900">
+                {filteredIssues.length}
+              </span>{" "}
+              of{" "}
+              <span className="font-semibold text-slate-900">
+                {issues.length}
+              </span>{" "}
+              records
+            </div>
           </div>
         </div>
 
