@@ -1,0 +1,341 @@
+"use client";
+
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  Plus,
+  RefreshCw,
+  Download,
+  Search,
+  Cloud,
+  HardDrive,
+  FileSpreadsheet,
+} from "lucide-react";
+import { CIRCLES } from "@/data/circles";
+import type { VerificationIssue } from "@/lib/storage";
+import VerificationModal from "@/components/VerificationModal";
+
+export default function HomePage() {
+  const [issues, setIssues] = useState<VerificationIssue[]>([]);
+  const [storageMode, setStorageMode] = useState<string>("local");
+  const [loading, setLoading] = useState<boolean>(true);
+  const [modalOpen, setModalOpen] = useState<boolean>(false);
+
+  const [searchQuery, setSearchQuery] = useState<string>("");
+  const [circleFilter, setCircleFilter] = useState<string>("");
+
+  const fetchIssues = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await fetch("/api/issues", { cache: "no-store" });
+      if (res.ok) {
+        const data = await res.json();
+        setIssues(data.issues ?? []);
+        setStorageMode(data.mode ?? "local");
+      }
+    } catch (err) {
+      console.error("Failed to load issues:", err);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchIssues();
+  }, [fetchIssues]);
+
+  const filteredIssues = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return issues.filter((item) => {
+      if (circleFilter && item.circle !== circleFilter) return false;
+      if (!q) return true;
+      return (
+        item.circle.toLowerCase().includes(q) ||
+        item.division.toLowerCase().includes(q) ||
+        item.name.toLowerCase().includes(q) ||
+        item.verifiedBy.toLowerCase().includes(q) ||
+        item.otherIssues.toLowerCase().includes(q)
+      );
+    });
+  }, [issues, searchQuery, circleFilter]);
+
+  const handleExportCsv = () => {
+    const headers = [
+      "Sl.No",
+      "Circle",
+      "Division",
+      "Name",
+      "RF/RL",
+      "Geospatial Mismatch",
+      "Area Mismatch",
+      "Overlap with Other Survey Numbers",
+      "Survey Number Not Available",
+      "Other Issues",
+      "Verified By",
+    ];
+    const escape = (v: string | number) => {
+      const s = String(v ?? "");
+      return `"${s.replace(/"/g, '""')}"`;
+    };
+    const rows = filteredIssues.map((i) =>
+      [
+        i.slNo,
+        i.circle,
+        i.division,
+        i.name,
+        i.rfRl,
+        i.geospatialMismatch,
+        i.areaMismatch,
+        i.overlapSurvey,
+        i.surveyNotAvailable,
+        i.otherIssues,
+        i.verifiedBy,
+      ]
+        .map(escape)
+        .join(",")
+    );
+    const csv = [headers.map(escape).join(","), ...rows].join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `gis_verification_issues_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const isCloud = storageMode === "postgres" || storageMode === "redis";
+
+  return (
+    <div className="min-h-screen bg-slate-100 text-slate-900">
+      {/* Top Bar */}
+      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white shadow-xs">
+        <div className="mx-auto max-w-[1600px] px-6 py-4 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-700 text-white">
+              <FileSpreadsheet className="h-5 w-5" />
+            </div>
+            <div>
+              <h1 className="text-lg font-bold text-slate-900 leading-tight">
+                GIS Verification Portal
+              </h1>
+              <p className="text-xs text-slate-500">
+                RF / RL Field Verification &amp; Area Mismatch Register
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium border ${
+                isCloud
+                  ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                  : "border-amber-200 bg-amber-50 text-amber-700"
+              }`}
+              title={`Storage mode: ${storageMode}`}
+            >
+              {isCloud ? (
+                <Cloud className="h-3.5 w-3.5" />
+              ) : (
+                <HardDrive className="h-3.5 w-3.5" />
+              )}
+              {isCloud ? `Cloud Synced (${storageMode})` : "Local Dev Storage"}
+            </span>
+
+            <button
+              type="button"
+              onClick={fetchIssues}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 transition"
+            >
+              <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
+              Refresh
+            </button>
+
+            <button
+              type="button"
+              onClick={handleExportCsv}
+              disabled={filteredIssues.length === 0}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 transition"
+            >
+              <Download className="h-4 w-4" />
+              Export CSV
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setModalOpen(true)}
+              className="inline-flex items-center gap-2 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-emerald-800 transition"
+            >
+              <Plus className="h-4 w-4" />
+              Add Verification Issue
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Content: Line-by-Line Verification Sheet */}
+      <main className="mx-auto max-w-[1600px] px-6 py-6 space-y-4">
+        {/* Filter Bar */}
+        <div className="flex items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-xs">
+          <div className="flex items-center gap-3 flex-1">
+            <div className="relative w-80">
+              <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search name, division, officer, issues..."
+                className="w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 py-1.5 text-sm focus:border-emerald-600 focus:outline-none"
+              />
+            </div>
+
+            <select
+              value={circleFilter}
+              onChange={(e) => setCircleFilter(e.target.value)}
+              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-700 focus:border-emerald-600 focus:outline-none"
+            >
+              <option value="">All Circles (13)</option>
+              {CIRCLES.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="text-sm text-slate-600">
+            Showing <span className="font-semibold text-slate-900">{filteredIssues.length}</span>{" "}
+            of <span className="font-semibold text-slate-900">{issues.length}</span> records
+          </div>
+        </div>
+
+        {/* 11-Column Data Table */}
+        <div className="rounded-xl border border-slate-200 bg-white shadow-xs overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse text-left text-sm">
+              <thead>
+                <tr className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-600">
+                  <th className="px-3 py-3 w-16 text-center">Sl.No</th>
+                  <th className="px-3 py-3">Circle</th>
+                  <th className="px-3 py-3">Division</th>
+                  <th className="px-3 py-3">Name</th>
+                  <th className="px-3 py-3 text-center">RF/RL</th>
+                  <th className="px-3 py-3">Geospatial Mismatch</th>
+                  <th className="px-3 py-3 text-center">Area Mismatch</th>
+                  <th className="px-3 py-3 text-center">Overlap Survey Nos</th>
+                  <th className="px-3 py-3">Survey No. Not Available</th>
+                  <th className="px-3 py-3">Other Issues</th>
+                  <th className="px-3 py-3">Verified By</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200">
+                {loading && issues.length === 0 ? (
+                  <tr>
+                    <td colSpan={11} className="px-6 py-12 text-center text-slate-500">
+                      Loading verification records...
+                    </td>
+                  </tr>
+                ) : filteredIssues.length === 0 ? (
+                  <tr>
+                    <td colSpan={11} className="px-6 py-14 text-center">
+                      <p className="text-slate-600 font-medium">
+                        No verification issues recorded yet.
+                      </p>
+                      <p className="text-xs text-slate-400 mt-1">
+                        Click &ldquo;Add Verification Issue&rdquo; at the top right to submit the first entry.
+                      </p>
+                    </td>
+                  </tr>
+                ) : (
+                  filteredIssues.map((row) => {
+                    const isOverFive =
+                      row.areaDiffPct !== null && Math.abs(row.areaDiffPct) > 5;
+                    return (
+                      <tr
+                        key={row.id}
+                        className="hover:bg-slate-50/80 transition-colors"
+                      >
+                        <td className="px-3 py-3 text-center font-semibold text-slate-700">
+                          {row.slNo}
+                        </td>
+                        <td className="px-3 py-3 font-medium text-slate-900">
+                          {row.circle}
+                        </td>
+                        <td className="px-3 py-3 text-slate-700">{row.division}</td>
+                        <td className="px-3 py-3 font-medium text-slate-900">
+                          {row.name}
+                        </td>
+                        <td className="px-3 py-3 text-center">
+                          <span
+                            className={`inline-block rounded-md px-2 py-0.5 text-xs font-semibold ${
+                              row.rfRl === "RF"
+                                ? "bg-blue-50 text-blue-700 border border-blue-200"
+                                : "bg-purple-50 text-purple-700 border border-purple-200"
+                            }`}
+                          >
+                            {row.rfRl}
+                          </span>
+                        </td>
+                        <td className="px-3 py-3">
+                          <span
+                            className={`inline-block rounded-md px-2 py-0.5 text-xs font-semibold ${
+                              row.geospatialMismatch === "Heavy"
+                                ? "bg-red-50 text-red-700 border border-red-200"
+                                : "bg-amber-50 text-amber-700 border border-amber-200"
+                            }`}
+                          >
+                            {row.geospatialMismatch}
+                          </span>
+                        </td>
+                        <td className="px-3 py-3 text-center">
+                          <span
+                            className={`inline-block rounded-md px-2.5 py-0.5 text-xs font-bold ${
+                              isOverFive
+                                ? "bg-red-100 text-red-800 border border-red-300"
+                                : "bg-slate-100 text-slate-700 border border-slate-200"
+                            }`}
+                          >
+                            {row.areaMismatch}
+                          </span>
+                        </td>
+                        <td className="px-3 py-3 text-center">
+                          <span
+                            className={`inline-block rounded-md px-2 py-0.5 text-xs font-medium ${
+                              row.overlapSurvey === "Yes"
+                                ? "bg-orange-50 text-orange-700 border border-orange-200"
+                                : "bg-slate-100 text-slate-600"
+                            }`}
+                          >
+                            {row.overlapSurvey}
+                          </span>
+                        </td>
+                        <td className="px-3 py-3 text-slate-700">
+                          {row.surveyNotAvailable}
+                        </td>
+                        <td className="px-3 py-3 text-slate-600 max-w-xs truncate" title={row.otherIssues}>
+                          {row.otherIssues || "—"}
+                        </td>
+                        <td className="px-3 py-3 font-medium text-slate-800">
+                          {row.verifiedBy}
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </main>
+
+      {/* Modal Form */}
+      <VerificationModal
+        isOpen={modalOpen}
+        nextSlNo={issues.length + 1}
+        onClose={() => setModalOpen(false)}
+        onCreated={() => {
+          fetchIssues();
+        }}
+      />
+    </div>
+  );
+}
