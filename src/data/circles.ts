@@ -59,4 +59,5 @@ export const VERIFIED_BY_OPTIONS = [
   "Sharmila FR",
   "Duraibabu FRO",
   "Bhuvaneshwari FR",
+  "Shashank",
 ] as const;
