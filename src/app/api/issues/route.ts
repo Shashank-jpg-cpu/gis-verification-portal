@@ -22,7 +22,11 @@ export async function POST(req: NextRequest) {
     const name = String(body.name ?? "").trim();
     const rfRl = body.rfRl === "RL" ? "RL" : "RF";
     const geospatialMismatch =
-      body.geospatialMismatch === "Heavy" ? "Heavy" : "Moderate";
+      body.geospatialMismatch === "Heavy"
+        ? "Heavy"
+        : body.geospatialMismatch === "NULL"
+        ? "NULL"
+        : "Moderate";
     const areaMismatch = String(body.areaMismatch ?? "").trim();
     const areaDiffPct =
       typeof body.areaDiffPct === "number" && Number.isFinite(body.areaDiffPct)

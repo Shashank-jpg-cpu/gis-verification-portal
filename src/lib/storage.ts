@@ -10,7 +10,7 @@ export interface VerificationIssue {
   division: string;
   name: string;
   rfRl: "RF" | "RL";
-  geospatialMismatch: "Moderate" | "Heavy";
+  geospatialMismatch: "Moderate" | "Heavy" | "NULL";
   areaMismatch: string;
   areaDiffPct: number | null;
   overlapSurvey: "Yes" | "No";
@@ -97,7 +97,7 @@ export async function listIssues(): Promise<{ issues: VerificationIssue[]; mode:
         division: String(r.division),
         name: String(r.name),
         rfRl: r.rf_rl as "RF" | "RL",
-        geospatialMismatch: r.geospatial_mismatch as "Moderate" | "Heavy",
+        geospatialMismatch: r.geospatial_mismatch as "Moderate" | "Heavy" | "NULL",
         areaMismatch: String(r.area_mismatch),
         areaDiffPct: r.area_diff_pct !== null ? Number(r.area_diff_pct) : null,
         overlapSurvey: r.overlap_survey as "Yes" | "No",

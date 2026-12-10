@@ -469,6 +469,8 @@ export default function HomePage() {
                             className={`inline-block rounded-md px-2 py-0.5 text-xs font-semibold ${
                               row.geospatialMismatch === "Heavy"
                                 ? "bg-red-50 text-red-700 border border-red-200"
+                                : row.geospatialMismatch === "NULL"
+                                ? "bg-slate-100 text-slate-600 border border-slate-200"
                                 : "bg-amber-50 text-amber-700 border border-amber-200"
                             }`}
                           >

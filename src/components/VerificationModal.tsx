@@ -31,7 +31,7 @@ export default function VerificationModal({
   const [division, setDivision] = useState<string>("");
   const [name, setName] = useState<string>("");
   const [rfRl, setRfRl] = useState<"RF" | "RL">("RF");
-  const [geospatialMismatch, setGeospatialMismatch] = useState<"Moderate" | "Heavy">("Moderate");
+  const [geospatialMismatch, setGeospatialMismatch] = useState<"Moderate" | "Heavy" | "NULL">("Moderate");
   const [overlapSurvey, setOverlapSurvey] = useState<"Yes" | "No">("No");
   const [surveyNotAvailable, setSurveyNotAvailable] = useState<"Notification" | "Portal" | "NULL">("Notification");
   const [otherIssues, setOtherIssues] = useState<string>("");
@@ -351,7 +351,7 @@ export default function VerificationModal({
               <select
                 value={geospatialMismatch}
                 onChange={(e) =>
-                  setGeospatialMismatch(e.target.value as "Moderate" | "Heavy")
+                  setGeospatialMismatch(e.target.value as "Moderate" | "Heavy" | "NULL")
                 }
                 className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
               >
