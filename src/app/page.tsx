@@ -96,6 +96,15 @@ export default function HomePage() {
     fetchIssues();
   }, [fetchIssues]);
 
+  const uniqueOtherIssues = useMemo(() => {
+    const set = new Set<string>();
+    for (const item of issues) {
+      const val = item.otherIssues.trim();
+      if (val) set.add(val);
+    }
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
+  }, [issues]);
+
   const filteredIssues = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return issues.filter((item) => {
@@ -119,10 +128,18 @@ export default function HomePage() {
       ) {
         return false;
       }
-      if (otherIssuesFilter === "has" && !item.otherIssues.trim()) {
+      if (otherIssuesFilter === "__has__" && !item.otherIssues.trim()) {
         return false;
       }
-      if (otherIssuesFilter === "none" && item.otherIssues.trim()) {
+      if (otherIssuesFilter === "__none__" && item.otherIssues.trim()) {
+        return false;
+      }
+      if (
+        otherIssuesFilter &&
+        otherIssuesFilter !== "__has__" &&
+        otherIssuesFilter !== "__none__" &&
+        item.otherIssues.trim() !== otherIssuesFilter
+      ) {
         return false;
       }
       if (verifiedByFilter && item.verifiedBy !== verifiedByFilter) return false;
@@ -384,11 +401,16 @@ export default function HomePage() {
               <select
                 value={otherIssuesFilter}
                 onChange={(e) => setOtherIssuesFilter(e.target.value)}
-                className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-700 focus:border-emerald-600 focus:outline-none"
+                className="max-w-xs rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-700 focus:border-emerald-600 focus:outline-none"
               >
                 <option value="">Other Issues: All</option>
-                <option value="has">Has Other Issues</option>
-                <option value="none">No Other Issues</option>
+                <option value="__has__">Any Other Issue</option>
+                <option value="__none__">No Other Issues (—)</option>
+                {uniqueOtherIssues.map((issueText) => (
+                  <option key={issueText} value={issueText}>
+                    {issueText}
+                  </option>
+                ))}
               </select>
 
               <select
