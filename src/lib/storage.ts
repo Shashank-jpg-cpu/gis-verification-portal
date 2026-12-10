@@ -14,7 +14,7 @@ export interface VerificationIssue {
   areaMismatch: string;
   areaDiffPct: number | null;
   overlapSurvey: "Yes" | "No";
-  surveyNotAvailable: "Notification" | "Portal";
+  surveyNotAvailable: "Notification" | "Portal" | "NULL";
   otherIssues: string;
   verifiedBy: string;
   createdAt: string;
@@ -101,7 +101,7 @@ export async function listIssues(): Promise<{ issues: VerificationIssue[]; mode:
         areaMismatch: String(r.area_mismatch),
         areaDiffPct: r.area_diff_pct !== null ? Number(r.area_diff_pct) : null,
         overlapSurvey: r.overlap_survey as "Yes" | "No",
-        surveyNotAvailable: r.survey_not_available as "Notification" | "Portal",
+        surveyNotAvailable: r.survey_not_available as "Notification" | "Portal" | "NULL",
         otherIssues: String(r.other_issues ?? ""),
         verifiedBy: String(r.verified_by),
         createdAt: new Date(String(r.created_at)).toISOString(),

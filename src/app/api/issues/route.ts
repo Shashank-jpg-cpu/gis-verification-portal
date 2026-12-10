@@ -30,7 +30,11 @@ export async function POST(req: NextRequest) {
         : null;
     const overlapSurvey = body.overlapSurvey === "Yes" ? "Yes" : "No";
     const surveyNotAvailable =
-      body.surveyNotAvailable === "Portal" ? "Portal" : "Notification";
+      body.surveyNotAvailable === "Portal"
+        ? "Portal"
+        : body.surveyNotAvailable === "NULL"
+        ? "NULL"
+        : "Notification";
     const otherIssues = String(body.otherIssues ?? "").trim();
     const verifiedBy = String(body.verifiedBy ?? "").trim();
 

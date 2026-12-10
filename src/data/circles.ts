@@ -1,8 +1,8 @@
 export const CIRCLE_DIVISIONS: Record<string, string[]> = {
   Chennai: [
-    "Chennai Division",
-    "Tiruvallur Division",
-    "Chengalpattu Division",
+    "Chennai",
+    "Tiruvallur",
+    "Chengalpattu",
     "Kanchipuram",
   ],
   AAZP: ["WL__Chennai"],
@@ -53,7 +53,7 @@ export const CIRCLES = Object.keys(CIRCLE_DIVISIONS);
 export const RF_RL_OPTIONS = ["RF", "RL"] as const;
 export const GEOSPATIAL_MISMATCH_OPTIONS = ["Moderate", "Heavy"] as const;
 export const YES_NO_OPTIONS = ["Yes", "No"] as const;
-export const SURVEY_NOT_AVAILABLE_OPTIONS = ["Notification", "Portal"] as const;
+export const SURVEY_NOT_AVAILABLE_OPTIONS = ["Notification", "Portal", "NULL"] as const;
 export const VERIFIED_BY_OPTIONS = [
   "CCF (IT)",
   "Sharmila FR",
