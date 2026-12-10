@@ -189,29 +189,60 @@ export async function addIssue(input: NewVerificationIssue): Promise<{ issue: Ve
   return { mode, issue: next };
 }
 
-export async function deleteIssue(id: string): Promise<{ deleted: boolean; mode: StorageMode }> {
+export async function updateIssue(
+  id: string,
+  input: NewVerificationIssue
+): Promise<{ issue: VerificationIssue | null; mode: StorageMode }> {
   const mode = getStorageMode();
 
   if (mode === "postgres") {
     await ensurePostgresTable();
     const sql = getSql();
-    const rows = await sql`
-      DELETE FROM verification_issues WHERE id = ${id} RETURNING id;
+    await sql`
+      UPDATE verification_issues
+      SET circle = ${input.circle},
+          division = ${input.division},
+          name = ${input.name},
+          rf_rl = ${input.rfRl},
+          geospatial_mismatch = ${input.geospatialMismatch},
+          area_mismatch = ${input.areaMismatch},
+          area_diff_pct = ${input.areaDiffPct},
+          overlap_survey = ${input.overlapSurvey},
+          survey_not_available = ${input.surveyNotAvailable},
+          other_issues = ${input.otherIssues},
+          verified_by = ${input.verifiedBy}
+      WHERE id = ${id};
     `;
-    return { deleted: rows.length > 0, mode };
+    const { issues } = await listIssues();
+    const updated = issues.find((i) => i.id === id) ?? null;
+    return { mode, issue: updated };
   }
 
   if (mode === "redis") {
     const redis = getRedis();
     const existing = (await redis.get<VerificationIssue[]>(REDIS_KEY)) ?? [];
-    const updated = existing.filter((item) => item.id !== id);
-    await redis.set(REDIS_KEY, updated);
-    return { deleted: updated.length < existing.length, mode };
+    let updatedItem: VerificationIssue | null = null;
+    const nextList = existing.map((item, idx) => {
+      if (item.id !== id) return item;
+      updatedItem = { ...item, ...input, slNo: idx + 1 };
+      return updatedItem;
+    });
+    if (updatedItem) {
+      await redis.set(REDIS_KEY, nextList);
+    }
+    return { mode, issue: updatedItem };
   }
 
   const { issues: existing } = await listIssues();
-  const updated = existing.filter((item) => item.id !== id);
-  await fs.mkdir(path.dirname(LOCAL_FILE), { recursive: true });
-  await fs.writeFile(LOCAL_FILE, JSON.stringify(updated, null, 2), "utf-8");
-  return { deleted: updated.length < existing.length, mode };
+  let updatedItem: VerificationIssue | null = null;
+  const nextList = existing.map((item, idx) => {
+    if (item.id !== id) return item;
+    updatedItem = { ...item, ...input, slNo: idx + 1 };
+    return updatedItem;
+  });
+  if (updatedItem) {
+    await fs.mkdir(path.dirname(LOCAL_FILE), { recursive: true });
+    await fs.writeFile(LOCAL_FILE, JSON.stringify(nextList, null, 2), "utf-8");
+  }
+  return { mode, issue: updatedItem };
 }

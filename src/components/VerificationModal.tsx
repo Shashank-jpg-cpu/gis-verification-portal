@@ -17,15 +17,17 @@ import type { VerificationIssue } from "@/lib/storage";
 interface VerificationModalProps {
   isOpen: boolean;
   nextSlNo: number;
+  editingIssue?: VerificationIssue | null;
   onClose: () => void;
-  onCreated: (issue: VerificationIssue, mode: string) => void;
+  onSaved: (issue: VerificationIssue, mode: string) => void;
 }
 
 export default function VerificationModal({
   isOpen,
   nextSlNo,
+  editingIssue,
   onClose,
-  onCreated,
+  onSaved,
 }: VerificationModalProps) {
   const [circle, setCircle] = useState<string>("");
   const [division, setDivision] = useState<string>("");
@@ -45,6 +47,34 @@ export default function VerificationModal({
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   const divisions = circle ? CIRCLE_DIVISIONS[circle] ?? [] : [];
+
+  // Populate or reset form when modal opens or editingIssue changes
+  useEffect(() => {
+    if (!isOpen) return;
+    setSubmitError(null);
+    if (editingIssue) {
+      setCircle(editingIssue.circle);
+      setDivision(editingIssue.division);
+      setName(editingIssue.name);
+      setRfRl(editingIssue.rfRl);
+      setGeospatialMismatch(editingIssue.geospatialMismatch);
+      setOverlapSurvey(editingIssue.overlapSurvey);
+      setSurveyNotAvailable(editingIssue.surveyNotAvailable);
+      setOtherIssues(editingIssue.otherIssues ?? "");
+      setVerifiedBy(editingIssue.verifiedBy);
+    } else {
+      setCircle("");
+      setDivision("");
+      setName("");
+      setRfRl("RF");
+      setGeospatialMismatch("Moderate");
+      setOverlapSurvey("No");
+      setSurveyNotAvailable("Notification");
+      setOtherIssues("");
+      setVerifiedBy(VERIFIED_BY_OPTIONS[0]);
+      setLookup(null);
+    }
+  }, [isOpen, editingIssue]);
 
   // Reset division when circle changes
   const handleCircleChange = (nextCircle: string) => {
@@ -111,10 +141,12 @@ export default function VerificationModal({
 
     setSubmitting(true);
     try {
+      const isEditing = Boolean(editingIssue);
       const res = await fetch("/api/issues", {
-        method: "POST",
+        method: isEditing ? "PUT" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          ...(isEditing ? { id: editingIssue!.id } : {}),
           circle,
           division,
           name: name.trim(),
@@ -131,23 +163,11 @@ export default function VerificationModal({
 
       const data = await res.json();
       if (!res.ok) {
-        setSubmitError(data.error ?? "Failed to submit issue.");
+        setSubmitError(data.error ?? "Failed to save issue.");
         return;
       }
 
-      // Reset form and close
-      setCircle("");
-      setDivision("");
-      setName("");
-      setRfRl("RF");
-      setGeospatialMismatch("Moderate");
-      setOverlapSurvey("No");
-      setSurveyNotAvailable("Notification");
-      setOtherIssues("");
-      setVerifiedBy(VERIFIED_BY_OPTIONS[0]);
-      setLookup(null);
-
-      onCreated(data.issue, data.mode);
+      onSaved(data.issue, data.mode);
       onClose();
     } catch {
       setSubmitError("Network error while saving to cloud.");
@@ -163,7 +183,9 @@ export default function VerificationModal({
         <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-6 py-4">
           <div>
             <h2 className="text-lg font-semibold text-slate-900">
-              New Field Verification Entry
+              {editingIssue
+                ? `Edit Verification Entry #${editingIssue.slNo}`
+                : "New Field Verification Entry"}
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
               Fill all 11 columns. Area Mismatch is calculated live from the Google Sheet (Col F vs Col K).
@@ -195,7 +217,7 @@ export default function VerificationModal({
               <input
                 type="text"
                 readOnly
-                value={`#${nextSlNo}`}
+                value={`#${editingIssue ? editingIssue.slNo : nextSlNo}`}
                 className="w-full rounded-lg border border-slate-200 bg-slate-100 px-3 py-2 text-sm font-semibold text-slate-700"
               />
             </div>
@@ -447,7 +469,11 @@ export default function VerificationModal({
               className="inline-flex items-center gap-2 rounded-lg bg-emerald-700 px-5 py-2 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-60 transition"
             >
               {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
-              {submitting ? "Saving to Cloud..." : "Submit Verification"}
+              {submitting
+                ? "Saving to Cloud..."
+                : editingIssue
+                ? "Save Changes"
+                : "Submit Verification"}
             </button>
           </div>
         </form>

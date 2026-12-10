@@ -9,7 +9,7 @@ import {
   Cloud,
   HardDrive,
   FileSpreadsheet,
-  Trash2,
+  Pencil,
 } from "lucide-react";
 import {
   CIRCLE_DIVISIONS,
@@ -28,6 +28,7 @@ export default function HomePage() {
   const [storageMode, setStorageMode] = useState<string>("local");
   const [loading, setLoading] = useState<boolean>(true);
   const [modalOpen, setModalOpen] = useState<boolean>(false);
+  const [editingIssue, setEditingIssue] = useState<VerificationIssue | null>(null);
 
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [circleFilter, setCircleFilter] = useState<string>("");
@@ -138,18 +139,14 @@ export default function HomePage() {
     verifiedByFilter,
   ]);
 
-  const handleDeleteIssue = async (row: VerificationIssue) => {
-    if (!window.confirm(`Delete entry #${row.slNo} (${row.name})?`)) return;
-    try {
-      const res = await fetch(`/api/issues?id=${encodeURIComponent(row.id)}`, {
-        method: "DELETE",
-      });
-      if (res.ok) {
-        fetchIssues();
-      }
-    } catch (err) {
-      console.error("Failed to delete issue:", err);
-    }
+  const handleOpenNew = () => {
+    setEditingIssue(null);
+    setModalOpen(true);
+  };
+
+  const handleEditIssue = (row: VerificationIssue) => {
+    setEditingIssue(row);
+    setModalOpen(true);
   };
 
   const handleExportCsv = () => {
@@ -256,7 +253,7 @@ export default function HomePage() {
 
             <button
               type="button"
-              onClick={() => setModalOpen(true)}
+              onClick={handleOpenNew}
               className="inline-flex items-center gap-2 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-emerald-800 transition"
             >
               <Plus className="h-4 w-4" />
@@ -527,11 +524,11 @@ export default function HomePage() {
                         <td className="px-3 py-3 text-center">
                           <button
                             type="button"
-                            onClick={() => handleDeleteIssue(row)}
-                            title={`Delete #${row.slNo} (${row.name})`}
-                            className="rounded-md p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600 transition"
+                            onClick={() => handleEditIssue(row)}
+                            title={`Edit #${row.slNo} (${row.name})`}
+                            className="rounded-md p-1.5 text-slate-500 hover:bg-emerald-50 hover:text-emerald-700 transition"
                           >
-                            <Trash2 className="h-4 w-4" />
+                            <Pencil className="h-4 w-4" />
                           </button>
                         </td>
                       </tr>
@@ -548,8 +545,12 @@ export default function HomePage() {
       <VerificationModal
         isOpen={modalOpen}
         nextSlNo={issues.length + 1}
-        onClose={() => setModalOpen(false)}
-        onCreated={() => {
+        editingIssue={editingIssue}
+        onClose={() => {
+          setModalOpen(false);
+          setEditingIssue(null);
+        }}
+        onSaved={() => {
           fetchIssues();
         }}
       />
