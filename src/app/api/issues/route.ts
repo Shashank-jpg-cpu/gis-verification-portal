@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { addIssue, listIssues } from "@/lib/storage";
+import { addIssue, deleteIssue, listIssues } from "@/lib/storage";
 
 export const dynamic = "force-dynamic";
 
@@ -66,6 +66,21 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(result, { status: 201 });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Failed to save issue";
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
+}
+
+export async function DELETE(req: NextRequest) {
+  try {
+    const { searchParams } = new URL(req.url);
+    const id = searchParams.get("id")?.trim();
+    if (!id) {
+      return NextResponse.json({ error: "Missing issue id" }, { status: 400 });
+    }
+    const result = await deleteIssue(id);
+    return NextResponse.json(result);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Failed to delete issue";
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

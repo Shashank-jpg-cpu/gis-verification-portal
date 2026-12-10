@@ -9,6 +9,7 @@ import {
   Cloud,
   HardDrive,
   FileSpreadsheet,
+  Trash2,
 } from "lucide-react";
 import {
   CIRCLE_DIVISIONS,
@@ -136,6 +137,20 @@ export default function HomePage() {
     surveyNotAvailFilter,
     verifiedByFilter,
   ]);
+
+  const handleDeleteIssue = async (row: VerificationIssue) => {
+    if (!window.confirm(`Delete entry #${row.slNo} (${row.name})?`)) return;
+    try {
+      const res = await fetch(`/api/issues?id=${encodeURIComponent(row.id)}`, {
+        method: "DELETE",
+      });
+      if (res.ok) {
+        fetchIssues();
+      }
+    } catch (err) {
+      console.error("Failed to delete issue:", err);
+    }
+  };
 
   const handleExportCsv = () => {
     const headers = [
@@ -414,18 +429,19 @@ export default function HomePage() {
                   <th className="px-3 py-3">Survey No. Not Available</th>
                   <th className="px-3 py-3">Other Issues</th>
                   <th className="px-3 py-3">Verified By</th>
+                  <th className="px-3 py-3 w-12 text-center">Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200">
                 {loading && issues.length === 0 ? (
                   <tr>
-                    <td colSpan={11} className="px-6 py-12 text-center text-slate-500">
+                    <td colSpan={12} className="px-6 py-12 text-center text-slate-500">
                       Loading verification records...
                     </td>
                   </tr>
                 ) : filteredIssues.length === 0 ? (
                   <tr>
-                    <td colSpan={11} className="px-6 py-14 text-center">
+                    <td colSpan={12} className="px-6 py-14 text-center">
                       <p className="text-slate-600 font-medium">
                         No verification issues recorded yet.
                       </p>
@@ -507,6 +523,16 @@ export default function HomePage() {
                         </td>
                         <td className="px-3 py-3 font-medium text-slate-800">
                           {row.verifiedBy}
+                        </td>
+                        <td className="px-3 py-3 text-center">
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteIssue(row)}
+                            title={`Delete #${row.slNo} (${row.name})`}
+                            className="rounded-md p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600 transition"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
                         </td>
                       </tr>
                     );

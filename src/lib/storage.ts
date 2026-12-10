@@ -188,3 +188,30 @@ export async function addIssue(input: NewVerificationIssue): Promise<{ issue: Ve
   await fs.writeFile(LOCAL_FILE, JSON.stringify([...existing, next], null, 2), "utf-8");
   return { mode, issue: next };
 }
+
+export async function deleteIssue(id: string): Promise<{ deleted: boolean; mode: StorageMode }> {
+  const mode = getStorageMode();
+
+  if (mode === "postgres") {
+    await ensurePostgresTable();
+    const sql = getSql();
+    const rows = await sql`
+      DELETE FROM verification_issues WHERE id = ${id} RETURNING id;
+    `;
+    return { deleted: rows.length > 0, mode };
+  }
+
+  if (mode === "redis") {
+    const redis = getRedis();
+    const existing = (await redis.get<VerificationIssue[]>(REDIS_KEY)) ?? [];
+    const updated = existing.filter((item) => item.id !== id);
+    await redis.set(REDIS_KEY, updated);
+    return { deleted: updated.length < existing.length, mode };
+  }
+
+  const { issues: existing } = await listIssues();
+  const updated = existing.filter((item) => item.id !== id);
+  await fs.mkdir(path.dirname(LOCAL_FILE), { recursive: true });
+  await fs.writeFile(LOCAL_FILE, JSON.stringify(updated, null, 2), "utf-8");
+  return { deleted: updated.length < existing.length, mode };
+}
