@@ -38,6 +38,7 @@ export default function HomePage() {
   const [areaFilter, setAreaFilter] = useState<string>("");
   const [overlapFilter, setOverlapFilter] = useState<string>("");
   const [surveyNotAvailFilter, setSurveyNotAvailFilter] = useState<string>("");
+  const [otherIssuesFilter, setOtherIssuesFilter] = useState<string>("");
   const [verifiedByFilter, setVerifiedByFilter] = useState<string>("");
 
   const availableDivisions = circleFilter
@@ -58,6 +59,7 @@ export default function HomePage() {
       areaFilter ||
       overlapFilter ||
       surveyNotAvailFilter ||
+      otherIssuesFilter ||
       verifiedByFilter
   );
 
@@ -70,6 +72,7 @@ export default function HomePage() {
     setAreaFilter("");
     setOverlapFilter("");
     setSurveyNotAvailFilter("");
+    setOtherIssuesFilter("");
     setVerifiedByFilter("");
   };
 
@@ -116,6 +119,12 @@ export default function HomePage() {
       ) {
         return false;
       }
+      if (otherIssuesFilter === "has" && !item.otherIssues.trim()) {
+        return false;
+      }
+      if (otherIssuesFilter === "none" && item.otherIssues.trim()) {
+        return false;
+      }
       if (verifiedByFilter && item.verifiedBy !== verifiedByFilter) return false;
       if (!q) return true;
       return (
@@ -136,6 +145,7 @@ export default function HomePage() {
     areaFilter,
     overlapFilter,
     surveyNotAvailFilter,
+    otherIssuesFilter,
     verifiedByFilter,
   ]);
 
@@ -369,6 +379,16 @@ export default function HomePage() {
                     {opt}
                   </option>
                 ))}
+              </select>
+
+              <select
+                value={otherIssuesFilter}
+                onChange={(e) => setOtherIssuesFilter(e.target.value)}
+                className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-700 focus:border-emerald-600 focus:outline-none"
+              >
+                <option value="">Other Issues: All</option>
+                <option value="has">Has Other Issues</option>
+                <option value="none">No Other Issues</option>
               </select>
 
               <select
