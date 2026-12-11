@@ -14,7 +14,8 @@ export interface VerificationIssue {
   areaMismatch: string;
   areaDiffPct: number | null;
   overlapSurvey: "Yes" | "No";
-  surveyNotAvailable: "Notification" | "Portal" | "NULL";
+  surveyNotAvailable: "Notification" | "Portal" | "Both" | "NULL";
+  surveyNoXx: "Full" | "Partially" | "NULL";
   otherIssues: string;
   verifiedBy: string;
   createdAt: string;
@@ -68,10 +69,15 @@ async function ensurePostgresTable() {
       area_diff_pct DOUBLE PRECISION,
       overlap_survey TEXT NOT NULL,
       survey_not_available TEXT NOT NULL,
+      survey_no_xx TEXT NOT NULL DEFAULT 'NULL',
       other_issues TEXT NOT NULL DEFAULT '',
       verified_by TEXT NOT NULL,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
+  `;
+  await sql`
+    ALTER TABLE verification_issues
+    ADD COLUMN IF NOT EXISTS survey_no_xx TEXT NOT NULL DEFAULT 'NULL';
   `;
 }
 
@@ -84,7 +90,7 @@ export async function listIssues(): Promise<{ issues: VerificationIssue[]; mode:
     const rows = await sql`
       SELECT id, sl_no, circle, division, name, rf_rl, geospatial_mismatch,
              area_mismatch, area_diff_pct, overlap_survey, survey_not_available,
-             other_issues, verified_by, created_at
+             survey_no_xx, other_issues, verified_by, created_at
       FROM verification_issues
       ORDER BY sl_no ASC;
     `;
@@ -101,7 +107,8 @@ export async function listIssues(): Promise<{ issues: VerificationIssue[]; mode:
         areaMismatch: String(r.area_mismatch),
         areaDiffPct: r.area_diff_pct !== null ? Number(r.area_diff_pct) : null,
         overlapSurvey: r.overlap_survey as "Yes" | "No",
-        surveyNotAvailable: r.survey_not_available as "Notification" | "Portal" | "NULL",
+        surveyNotAvailable: r.survey_not_available as "Notification" | "Portal" | "Both" | "NULL",
+        surveyNoXx: (r.survey_no_xx ?? "NULL") as "Full" | "Partially" | "NULL",
         otherIssues: String(r.other_issues ?? ""),
         verifiedBy: String(r.verified_by),
         createdAt: new Date(String(r.created_at)).toISOString(),
@@ -144,12 +151,12 @@ export async function addIssue(input: NewVerificationIssue): Promise<{ issue: Ve
       INSERT INTO verification_issues (
         id, circle, division, name, rf_rl, geospatial_mismatch,
         area_mismatch, area_diff_pct, overlap_survey, survey_not_available,
-        other_issues, verified_by, created_at
+        survey_no_xx, other_issues, verified_by, created_at
       ) VALUES (
         ${id}, ${input.circle}, ${input.division}, ${input.name}, ${input.rfRl},
         ${input.geospatialMismatch}, ${input.areaMismatch}, ${input.areaDiffPct},
-        ${input.overlapSurvey}, ${input.surveyNotAvailable}, ${input.otherIssues},
-        ${input.verifiedBy}, ${createdAt}
+        ${input.overlapSurvey}, ${input.surveyNotAvailable}, ${input.surveyNoXx},
+        ${input.otherIssues}, ${input.verifiedBy}, ${createdAt}
       );
     `;
     const { issues } = await listIssues();
@@ -209,6 +216,7 @@ export async function updateIssue(
           area_diff_pct = ${input.areaDiffPct},
           overlap_survey = ${input.overlapSurvey},
           survey_not_available = ${input.surveyNotAvailable},
+          survey_no_xx = ${input.surveyNoXx},
           other_issues = ${input.otherIssues},
           verified_by = ${input.verifiedBy}
       WHERE id = ${id};

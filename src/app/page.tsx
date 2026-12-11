@@ -16,6 +16,7 @@ import {
   CIRCLES,
   GEOSPATIAL_MISMATCH_OPTIONS,
   RF_RL_OPTIONS,
+  SURVEY_NO_XX_OPTIONS,
   SURVEY_NOT_AVAILABLE_OPTIONS,
   VERIFIED_BY_OPTIONS,
   YES_NO_OPTIONS,
@@ -38,6 +39,7 @@ export default function HomePage() {
   const [areaFilter, setAreaFilter] = useState<string>("");
   const [overlapFilter, setOverlapFilter] = useState<string>("");
   const [surveyNotAvailFilter, setSurveyNotAvailFilter] = useState<string>("");
+  const [surveyNoXxFilter, setSurveyNoXxFilter] = useState<string>("");
   const [otherIssuesFilter, setOtherIssuesFilter] = useState<string>("");
   const [verifiedByFilter, setVerifiedByFilter] = useState<string>("");
 
@@ -59,6 +61,7 @@ export default function HomePage() {
       areaFilter ||
       overlapFilter ||
       surveyNotAvailFilter ||
+      surveyNoXxFilter ||
       otherIssuesFilter ||
       verifiedByFilter
   );
@@ -72,6 +75,7 @@ export default function HomePage() {
     setAreaFilter("");
     setOverlapFilter("");
     setSurveyNotAvailFilter("");
+    setSurveyNoXxFilter("");
     setOtherIssuesFilter("");
     setVerifiedByFilter("");
   };
@@ -128,6 +132,9 @@ export default function HomePage() {
       ) {
         return false;
       }
+      if (surveyNoXxFilter && (item.surveyNoXx ?? "NULL") !== surveyNoXxFilter) {
+        return false;
+      }
       if (otherIssuesFilter === "__has__" && !item.otherIssues.trim()) {
         return false;
       }
@@ -162,6 +169,7 @@ export default function HomePage() {
     areaFilter,
     overlapFilter,
     surveyNotAvailFilter,
+    surveyNoXxFilter,
     otherIssuesFilter,
     verifiedByFilter,
   ]);
@@ -187,6 +195,7 @@ export default function HomePage() {
       "Area Mismatch",
       "Overlap with Other Survey Numbers",
       "Survey Number Not Available",
+      "Survey No XX In TNGIS Portal",
       "Other Issues",
       "Verified By",
     ];
@@ -205,6 +214,7 @@ export default function HomePage() {
         i.areaMismatch,
         i.overlapSurvey,
         i.surveyNotAvailable,
+        i.surveyNoXx ?? "NULL",
         i.otherIssues,
         i.verifiedBy,
       ]
@@ -399,6 +409,19 @@ export default function HomePage() {
               </select>
 
               <select
+                value={surveyNoXxFilter}
+                onChange={(e) => setSurveyNoXxFilter(e.target.value)}
+                className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-700 focus:border-emerald-600 focus:outline-none"
+              >
+                <option value="">Survey No XX: All</option>
+                {SURVEY_NO_XX_OPTIONS.map((opt) => (
+                  <option key={opt} value={opt}>
+                    {opt}
+                  </option>
+                ))}
+              </select>
+
+              <select
                 value={otherIssuesFilter}
                 onChange={(e) => setOtherIssuesFilter(e.target.value)}
                 className="max-w-xs rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-700 focus:border-emerald-600 focus:outline-none"
@@ -466,6 +489,7 @@ export default function HomePage() {
                   <th className="px-3 py-3 text-center">Area Mismatch</th>
                   <th className="px-3 py-3 text-center">Overlap Survey Nos</th>
                   <th className="px-3 py-3">Survey No. Not Available</th>
+                  <th className="px-3 py-3 text-center">Survey No XX In TNGIS Portal</th>
                   <th className="px-3 py-3">Other Issues</th>
                   <th className="px-3 py-3">Verified By</th>
                   <th className="px-3 py-3 w-12 text-center">Action</th>
@@ -474,13 +498,13 @@ export default function HomePage() {
               <tbody className="divide-y divide-slate-200">
                 {loading && issues.length === 0 ? (
                   <tr>
-                    <td colSpan={12} className="px-6 py-12 text-center text-slate-500">
+                    <td colSpan={13} className="px-6 py-12 text-center text-slate-500">
                       Loading verification records...
                     </td>
                   </tr>
                 ) : filteredIssues.length === 0 ? (
                   <tr>
-                    <td colSpan={12} className="px-6 py-14 text-center">
+                    <td colSpan={13} className="px-6 py-14 text-center">
                       <p className="text-slate-600 font-medium">
                         No verification issues recorded yet.
                       </p>
@@ -556,6 +580,19 @@ export default function HomePage() {
                         </td>
                         <td className="px-3 py-3 text-slate-700">
                           {row.surveyNotAvailable}
+                        </td>
+                        <td className="px-3 py-3 text-center">
+                          <span
+                            className={`inline-block rounded-md px-2 py-0.5 text-xs font-medium ${
+                              row.surveyNoXx === "Full"
+                                ? "bg-red-50 text-red-700 border border-red-200"
+                                : row.surveyNoXx === "Partially"
+                                ? "bg-amber-50 text-amber-700 border border-amber-200"
+                                : "bg-slate-100 text-slate-600"
+                            }`}
+                          >
+                            {row.surveyNoXx ?? "NULL"}
+                          </span>
                         </td>
                         <td className="px-3 py-3 text-slate-600 max-w-xs truncate" title={row.otherIssues}>
                           {row.otherIssues || "—"}

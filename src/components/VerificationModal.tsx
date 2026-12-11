@@ -7,6 +7,7 @@ import {
   CIRCLES,
   GEOSPATIAL_MISMATCH_OPTIONS,
   RF_RL_OPTIONS,
+  SURVEY_NO_XX_OPTIONS,
   SURVEY_NOT_AVAILABLE_OPTIONS,
   VERIFIED_BY_OPTIONS,
   YES_NO_OPTIONS,
@@ -35,7 +36,8 @@ export default function VerificationModal({
   const [rfRl, setRfRl] = useState<"RF" | "RL">("RF");
   const [geospatialMismatch, setGeospatialMismatch] = useState<"Moderate" | "Heavy" | "NULL">("Moderate");
   const [overlapSurvey, setOverlapSurvey] = useState<"Yes" | "No">("No");
-  const [surveyNotAvailable, setSurveyNotAvailable] = useState<"Notification" | "Portal" | "NULL">("Notification");
+  const [surveyNotAvailable, setSurveyNotAvailable] = useState<"Notification" | "Portal" | "Both" | "NULL">("Notification");
+  const [surveyNoXx, setSurveyNoXx] = useState<"Full" | "Partially" | "NULL">("NULL");
   const [otherIssues, setOtherIssues] = useState<string>("");
   const [verifiedBy, setVerifiedBy] = useState<string>(VERIFIED_BY_OPTIONS[0]);
 
@@ -60,6 +62,7 @@ export default function VerificationModal({
       setGeospatialMismatch(editingIssue.geospatialMismatch);
       setOverlapSurvey(editingIssue.overlapSurvey);
       setSurveyNotAvailable(editingIssue.surveyNotAvailable);
+      setSurveyNoXx(editingIssue.surveyNoXx ?? "NULL");
       setOtherIssues(editingIssue.otherIssues ?? "");
       setVerifiedBy(editingIssue.verifiedBy);
     } else {
@@ -70,6 +73,7 @@ export default function VerificationModal({
       setGeospatialMismatch("Moderate");
       setOverlapSurvey("No");
       setSurveyNotAvailable("Notification");
+      setSurveyNoXx("NULL");
       setOtherIssues("");
       setVerifiedBy(VERIFIED_BY_OPTIONS[0]);
       setLookup(null);
@@ -156,6 +160,7 @@ export default function VerificationModal({
           areaDiffPct,
           overlapSurvey,
           surveyNotAvailable,
+          surveyNoXx,
           otherIssues: otherIssues.trim(),
           verifiedBy,
         }),
@@ -187,8 +192,8 @@ export default function VerificationModal({
                 ? `Edit Verification Entry #${editingIssue.slNo}`
                 : "New Field Verification Entry"}
             </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Fill all 11 columns. Area Mismatch is calculated live from the Google Sheet (Col F vs Col K).
+              <p className="text-xs text-slate-500 mt-0.5">
+              Fill all 12 columns. Area Mismatch is calculated live from the Google Sheet (Col F vs Col K).
             </p>
           </div>
           <button
@@ -409,7 +414,7 @@ export default function VerificationModal({
               <select
                 value={surveyNotAvailable}
                 onChange={(e) =>
-                  setSurveyNotAvailable(e.target.value as "Notification" | "Portal" | "NULL")
+                  setSurveyNotAvailable(e.target.value as "Notification" | "Portal" | "Both" | "NULL")
                 }
                 className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
               >
@@ -423,7 +428,7 @@ export default function VerificationModal({
 
             <div className="col-span-3">
               <label className="block text-xs font-medium text-slate-600 mb-1">
-                11. Verified By <span className="text-red-500">*</span>
+                12. Verified By <span className="text-red-500">*</span>
               </label>
               <select
                 required
@@ -440,18 +445,39 @@ export default function VerificationModal({
             </div>
           </div>
 
-          {/* Row 4: Other Issues */}
-          <div>
-            <label className="block text-xs font-medium text-slate-600 mb-1">
-              10. Other Issues
-            </label>
-            <input
-              type="text"
-              value={otherIssues}
-              onChange={(e) => setOtherIssues(e.target.value)}
-              placeholder="Enter any other remarks or issues..."
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
-            />
+          {/* Row 4: Survey No XX In TNGIS Portal & Other Issues */}
+          <div className="grid grid-cols-12 gap-4">
+            <div className="col-span-4">
+              <label className="block text-xs font-medium text-slate-600 mb-1">
+                10. Survey No XX In TNGIS Portal <span className="text-red-500">*</span>
+              </label>
+              <select
+                value={surveyNoXx}
+                onChange={(e) =>
+                  setSurveyNoXx(e.target.value as "Full" | "Partially" | "NULL")
+                }
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
+              >
+                {SURVEY_NO_XX_OPTIONS.map((opt) => (
+                  <option key={opt} value={opt}>
+                    {opt}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="col-span-8">
+              <label className="block text-xs font-medium text-slate-600 mb-1">
+                11. Other Issues
+              </label>
+              <input
+                type="text"
+                value={otherIssues}
+                onChange={(e) => setOtherIssues(e.target.value)}
+                placeholder="Enter any other remarks or issues..."
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
+              />
+            </div>
           </div>
 
           {/* Footer */}

@@ -23,9 +23,17 @@ function parseIssuePayload(body: Record<string, unknown>): NewVerificationIssue 
   const surveyNotAvailable =
     body.surveyNotAvailable === "Portal"
       ? "Portal"
+      : body.surveyNotAvailable === "Both"
+      ? "Both"
       : body.surveyNotAvailable === "NULL"
       ? "NULL"
       : "Notification";
+  const surveyNoXx =
+    body.surveyNoXx === "Full"
+      ? "Full"
+      : body.surveyNoXx === "Partially"
+      ? "Partially"
+      : "NULL";
   const otherIssues = String(body.otherIssues ?? "").trim();
   const verifiedBy = String(body.verifiedBy ?? "").trim();
 
@@ -43,6 +51,7 @@ function parseIssuePayload(body: Record<string, unknown>): NewVerificationIssue 
     areaDiffPct,
     overlapSurvey,
     surveyNotAvailable,
+    surveyNoXx,
     otherIssues,
     verifiedBy,
   };

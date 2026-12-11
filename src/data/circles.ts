@@ -53,7 +53,13 @@ export const CIRCLES = Object.keys(CIRCLE_DIVISIONS);
 export const RF_RL_OPTIONS = ["RF", "RL"] as const;
 export const GEOSPATIAL_MISMATCH_OPTIONS = ["Moderate", "Heavy", "NULL"] as const;
 export const YES_NO_OPTIONS = ["Yes", "No"] as const;
-export const SURVEY_NOT_AVAILABLE_OPTIONS = ["Notification", "Portal", "NULL"] as const;
+export const SURVEY_NOT_AVAILABLE_OPTIONS = [
+  "Notification",
+  "Portal",
+  "Both",
+  "NULL",
+] as const;
+export const SURVEY_NO_XX_OPTIONS = ["Full", "Partially", "NULL"] as const;
 export const VERIFIED_BY_OPTIONS = [
   "CCF (IT)",
   "Sharmila FR",
