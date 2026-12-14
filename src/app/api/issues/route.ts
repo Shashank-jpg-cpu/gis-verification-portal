@@ -11,6 +11,8 @@ function parseIssuePayload(body: Record<string, unknown>): NewVerificationIssue 
   const geospatialMismatch =
     body.geospatialMismatch === "Heavy"
       ? "Heavy"
+      : body.geospatialMismatch === "Slite"
+      ? "Slite"
       : body.geospatialMismatch === "NULL"
       ? "NULL"
       : "Moderate";
