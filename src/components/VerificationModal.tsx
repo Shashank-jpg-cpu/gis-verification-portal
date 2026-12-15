@@ -34,7 +34,7 @@ export default function VerificationModal({
   const [division, setDivision] = useState<string>("");
   const [name, setName] = useState<string>("");
   const [rfRl, setRfRl] = useState<"RF" | "RL">("RF");
-  const [geospatialMismatch, setGeospatialMismatch] = useState<"Moderate" | "Slight" | "Heavy" | "NULL">("Moderate");
+  const [geospatialMismatch, setGeospatialMismatch] = useState<"Moderate" | "Slight" | "Heavy" | "NULL">("NULL");
   const [overlapSurvey, setOverlapSurvey] = useState<"Yes" | "No">("No");
   const [surveyNotAvailable, setSurveyNotAvailable] = useState<"Notification" | "Portal" | "Both" | "NULL">("Notification");
   const [surveyNoXx, setSurveyNoXx] = useState<"Full" | "Partially" | "NULL">("NULL");
@@ -70,7 +70,7 @@ export default function VerificationModal({
       setDivision("");
       setName("");
       setRfRl("RF");
-      setGeospatialMismatch("Moderate");
+      setGeospatialMismatch("NULL");
       setOverlapSurvey("No");
       setSurveyNotAvailable("Notification");
       setSurveyNoXx("NULL");
