@@ -10,6 +10,8 @@ import {
   HardDrive,
   FileSpreadsheet,
   Pencil,
+  ArrowUp,
+  ArrowDown,
 } from "lucide-react";
 import {
   CIRCLE_DIVISIONS,
@@ -621,6 +623,31 @@ export default function HomePage() {
           </div>
         </div>
       </main>
+
+      {/* Floating Scroll Top / Bottom Buttons */}
+      <div className="fixed bottom-6 right-6 z-40 flex flex-col gap-2">
+        <button
+          type="button"
+          onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+          title="Go to Top"
+          className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-300 bg-white text-slate-700 shadow-lg hover:bg-emerald-700 hover:text-white hover:border-emerald-700 transition"
+        >
+          <ArrowUp className="h-5 w-5" />
+        </button>
+        <button
+          type="button"
+          onClick={() =>
+            window.scrollTo({
+              top: document.documentElement.scrollHeight,
+              behavior: "smooth",
+            })
+          }
+          title="Go to Bottom"
+          className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-300 bg-white text-slate-700 shadow-lg hover:bg-emerald-700 hover:text-white hover:border-emerald-700 transition"
+        >
+          <ArrowDown className="h-5 w-5" />
+        </button>
+      </div>
 
       {/* Modal Form */}
       <VerificationModal
