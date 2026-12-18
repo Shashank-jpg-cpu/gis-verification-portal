@@ -22,6 +22,10 @@ export interface AreaLookupResult {
 }
 
 const SPREADSHEET_ID = "1r0rRxR5_5MG7Yt4p1x8Q1gusoA3DAbh4pyy6KWTxaEw";
+const SHEET_GIDS: Record<"RF" | "RL", string> = {
+  RF: "1204036234",
+  RL: "561166940",
+};
 
 function parseCsv(text: string): string[][] {
   const rows: string[][] = [];
@@ -141,7 +145,8 @@ export async function fetchSheetRows(sheetType: "RF" | "RL"): Promise<SheetRow[]
     return cached.rows;
   }
 
-  const url = `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/gviz/tq?tqx=out:csv&sheet=${sheetType}`;
+  const gid = SHEET_GIDS[sheetType];
+  const url = `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/export?format=csv&gid=${gid}`;
   const res = await fetch(url, { cache: "no-store" });
   if (!res.ok) {
     throw new Error(`Failed to fetch ${sheetType} sheet (${res.status})`);
